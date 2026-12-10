@@ -1,0 +1,46 @@
+name: iOS build (IPA)
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate and build
+        shell: bash
+        run: |
+          set +e
+          xcodegen generate > gen.log 2>&1
+          GEN=$?
+          if [ $GEN -ne 0 ]; then
+            MSG=$(head -c 6000 gen.log | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
+            echo "::error title=xcodegen failed::$MSG"
+            exit 1
+          fi
+          LS=$(ls -a | tr '\n' ' ')
+          xcodebuild -project CashPayAll.xcodeproj -scheme CashPayAll \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1
+          BUILD=$?
+          if [ $BUILD -ne 0 ]; then
+            ERRS=$(grep -E "error:" build.log | sort -u | sed "s#$GITHUB_WORKSPACE/##" | head -60 | head -c 30000 | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')
+            echo "::error title=xcodebuild failed::$ERRS"
+            exit 1
+          fi
+          echo "BUILD SUCCEEDED"
+      - name: Package unsigned IPA
+        run: |
+          APP=$(find build/Build/Products -name '*.app' -maxdepth 3 | head -1)
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry WalletBestIOS-unsigned.ipa Payload
+          ls -lh WalletBestIOS-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WalletBestIOS-unsigned-ipa
+          path: WalletBestIOS-unsigned.ipa

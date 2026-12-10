@@ -1,0 +1,32 @@
+name: CashPayAll
+options:
+  bundleIdPrefix: com.aistudio.cashpay
+  deploymentTarget:
+    iOS: "16.4"
+settings:
+  base:
+    SWIFT_VERSION: 5.9
+    MARKETING_VERSION: "2.1"
+    CURRENT_PROJECT_VERSION: 10
+targets:
+  CashPayAll:
+    type: application
+    platform: iOS
+    sources:
+      - CashPayAll
+    info:
+      path: CashPayAll/Info.plist
+      properties:
+        CFBundleDisplayName: CashPay All
+        UILaunchScreen: {}
+        UIAppFonts:
+          - Fonts/mulish_regular.ttf
+          - Fonts/mulish_medium.ttf
+          - Fonts/mulish_semibold.ttf
+          - Fonts/mulish_bold.ttf
+        NSCameraUsageDescription: Scanner des QR codes et capturer des documents d'identité.
+        NSFaceIDUsageDescription: Se connecter rapidement avec Face ID.
+        NSPhotoLibraryUsageDescription: Choisir une photo de profil ou de document.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.aistudio.cashpay.auth
