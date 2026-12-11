@@ -12,8 +12,8 @@ struct LoginScreen: View {
         ZStack {
             Toofan.bg.ignoresSafeArea()
             Color.clear.overlay(Image(bundle: "fintech_bg_person_1790609860029").resizable().scaledToFill()).clipped().ignoresSafeArea()
-            LinearGradient(colors: [Color(hex: 0x070F22, alpha: 0.13), Color(hex: 0x0F1E3D, alpha: 0.2),
-                                    Color(hex: 0x050B17, alpha: 0.33)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Color(hex: 0x190A28, alpha: 0.45), Color(hex: 0x190A28, alpha: 0.55),
+                                    Color(hex: 0x190A28, alpha: 0.72)], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
@@ -51,13 +51,13 @@ struct LoginScreen: View {
                     Spacer().frame(height: 24)
                     Button { viewModel.goToRegister() } label: {
                         HStack(spacing: 0) {
-                            Text("No account? ").font(.mulish(14)).foregroundColor(Toofan.bodyText)
-                            Text("Register now").font(.mulish(14, .bold)).foregroundColor(Toofan.linkPink)
+                            Text("No account? ").font(.mulish(14)).foregroundColor(.white.opacity(0.9))
+                            Text("Register now").font(.mulish(14, .bold)).foregroundColor(Color(hex: 0xD6B3FF))
                         }
                     }
 
                     Spacer().frame(height: 24)
-                    Button { showGoogleToast = true } label: {
+                    Button { startGoogleSignIn() } label: {
                         HStack(spacing: 10) {
                             Text("G").font(.system(size: 20, weight: .bold)).foregroundColor(Color(hex: 0xEA4335))
                             Text("Continuer avec Google").font(.mulish(14, .bold)).foregroundColor(Toofan.mainDark)
@@ -89,6 +89,14 @@ struct LoginScreen: View {
         }
         .alert("Connexion Google non disponible pour le moment", isPresented: $showGoogleToast) {
             Button("OK", role: .cancel) {}
+        }
+    }
+
+    private func startGoogleSignIn() {
+        guard GoogleAuth.isConfigured else { showGoogleToast = true; return }
+        Task {
+            do { viewModel.loginWithGoogle(idToken: try await GoogleAuth.idToken()) }
+            catch { viewModel.setError(error.localizedDescription) }
         }
     }
 
@@ -159,7 +167,7 @@ struct LoginScreen: View {
 
             Spacer().frame(height: 6)
             HStack {
-                Text("Numéro complet : \(uiState.fullPhone)").font(.mulish(12)).foregroundColor(Toofan.bodyText)
+                Text("Numéro complet : \(uiState.fullPhone)").font(.mulish(12)).foregroundColor(.white.opacity(0.85))
                 Spacer()
             }
         }
@@ -191,7 +199,7 @@ struct LoginScreen: View {
                 }
             }
             Spacer()
-            Text("Aide connexion ?").font(.mulish(14, .medium)).foregroundColor(Toofan.linkPink)
+            Text("Aide connexion ?").font(.mulish(14, .medium)).foregroundColor(Color(hex: 0xD6B3FF))
         }
     }
 }

@@ -8,12 +8,18 @@ settings:
     SWIFT_VERSION: 5.9
     MARKETING_VERSION: "2.1"
     CURRENT_PROJECT_VERSION: 10
+packages:
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS
+    from: 8.0.0
 targets:
   CashPayAll:
     type: application
     platform: iOS
     sources:
       - CashPayAll
+    dependencies:
+      - package: GoogleSignIn
     info:
       path: CashPayAll/Info.plist
       properties:
@@ -27,6 +33,12 @@ targets:
         NSCameraUsageDescription: Scanner des QR codes et capturer des documents d'identité.
         NSFaceIDUsageDescription: Se connecter rapidement avec Face ID.
         NSPhotoLibraryUsageDescription: Choisir une photo de profil ou de document.
+        GIDClientID: $(GOOGLE_IOS_CLIENT_ID)
+        CFBundleURLTypes:
+          - CFBundleURLSchemes:
+              - com.googleusercontent.apps.$(GOOGLE_IOS_REVERSED_ID)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.aistudio.cashpay.auth
+        GOOGLE_IOS_CLIENT_ID: ""
+        GOOGLE_IOS_REVERSED_ID: "not-configured"

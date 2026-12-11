@@ -150,6 +150,16 @@ final class CashPayRepository {
         }
     }
 
+    func googleLogin(idToken: String) async -> Result<LoginResponse, Error> {
+        do {
+            let r = try await api.googleLogin(GoogleLoginRequest(idToken: idToken))
+            if r.success { return .success(r) }
+            return .failure(RepoError(message: sanitizeUserError(r.error ?? r.message, fallback: "Connexion Google impossible")))
+        } catch {
+            return .failure(RepoError(message: userMessage(for: error, fallback: "Connexion Google impossible")))
+        }
+    }
+
     func sendOtp(userId: Int64, channel: String) async -> Result<SendOtpResponse, Error> {
         do {
             let r = try await api.sendOtp(SendOtpRequest(userId: userId, channel: channel))

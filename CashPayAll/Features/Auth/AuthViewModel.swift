@@ -226,6 +226,31 @@ final class AuthViewModel: ObservableObject {
         }
     }
 
+    /// Connexion avec un compte Google déjà lié : identifie le compte, puis demande le PIN (pas d'OTP).
+    func loginWithGoogle(idToken: String) {
+        uiState.isOtpLoading = true
+        uiState.errorMessage = nil
+        Task {
+            switch await repository.googleLogin(idToken: idToken) {
+            case .success(let response):
+                uiState.isOtpLoading = false
+                uiState.userId = response.userId ?? 1
+                uiState.rawPhone = response.phone ?? ""
+                uiState.serverMaskedPhone = response.maskedPhone
+                uiState.serverMaskedEmail = response.maskedEmail
+                uiState.rawEmail = response.email ?? uiState.rawEmail
+                uiState.walletId = response.walletId ?? uiState.walletId
+                uiState.authStep = .profileInstallation
+                startSystemProfileInstallation()
+            case .failure(let err):
+                uiState.isOtpLoading = false
+                uiState.errorMessage = err.localizedDescription.isEmpty ? "Connexion Google impossible" : err.localizedDescription
+            }
+        }
+    }
+
+    func setError(_ message: String) { uiState.errorMessage = message }
+
     // MARK: - OTP
 
     func selectOtpChannel(_ channel: String) { uiState.selectedChannel = channel; uiState.errorMessage = nil }

@@ -110,6 +110,7 @@ final class ApiClient {
 
     func getCountries() async throws -> CountriesResponse { try await request("GET", "api/v1/countries") }
     func login(_ r: LoginRequest) async throws -> LoginResponse { try await request("POST", "api/v1/auth/login", body: r) }
+    func googleLogin(_ r: GoogleLoginRequest) async throws -> LoginResponse { try await request("POST", "api/v1/auth/google", body: r) }
     func sendOtp(_ r: SendOtpRequest) async throws -> SendOtpResponse { try await request("POST", "api/v1/auth/otp/send", body: r) }
     func verifyOtp(_ r: VerifyOtpRequest) async throws -> VerifyOtpResponse { try await request("POST", "api/v1/auth/otp/verify", body: r) }
     func verifyPin(_ r: VerifyPinRequest) async throws -> VerifyPinResponse { try await request("POST", "api/v1/auth/pin/verify", body: r) }

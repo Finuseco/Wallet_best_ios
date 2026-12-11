@@ -27,7 +27,7 @@ struct ToofanButton: View {
                     if let c = containerColor {
                         LinearGradient(colors: [c, c], startPoint: .leading, endPoint: .trailing)
                     } else {
-                        LinearGradient(colors: [Color(hex: 0x8B5CF6), Color(hex: 0x06B6D4)],
+                        LinearGradient(colors: [Toofan.brandViolet, Toofan.brandIndigo, Toofan.brandSky],
                                        startPoint: .leading, endPoint: .trailing)
                     }
                 }

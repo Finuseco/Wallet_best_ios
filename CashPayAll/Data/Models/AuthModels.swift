@@ -77,6 +77,10 @@ struct LoginRequest: Codable, Hashable {
     }
 }
 
+struct GoogleLoginRequest: Codable, Hashable {
+    var idToken: String
+}
+
 struct LoginResponse: Codable, Hashable {
     var success: Bool
     var userId: Int64?

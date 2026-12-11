@@ -30,7 +30,7 @@ struct FloatingCapsuleBottomBar: View {
             .padding(.top, 22).padding(.bottom, 14)
             .frame(maxWidth: .infinity)
             .background(UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36).fill(.white)
-                .shadow(color: .black.opacity(0.1), radius: 10, y: -2))
+                .shadow(color: .black.opacity(0.1), radius: 10, y: -2).ignoresSafeArea(edges: .bottom))
 
             Button(action: onFab) {
                 Image(systemName: "plus").font(.system(size: 26, weight: .medium)).foregroundColor(.white)
@@ -39,8 +39,6 @@ struct FloatingCapsuleBottomBar: View {
             }
             .offset(y: -28)
         }
-        .frame(height: 86, alignment: .top)
         .frame(maxWidth: .infinity)
-        .ignoresSafeArea(edges: .bottom)
     }
 }
