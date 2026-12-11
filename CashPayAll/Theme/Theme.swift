@@ -12,24 +12,33 @@ extension Color {
 
 // Port de ui/theme/Color.kt
 enum Toofan {
-    static let mainDark = Color(hex: 0x0F172A)
-    static let bodyText = Color(hex: 0x64748B)
-    static let bg = Color(hex: 0xF6F8FC)
+    // Palette alignée sur l'application Android (ui/theme/Color.kt)
+    static let mainDark = Color(hex: 0x190A28)
+    static let bodyText = Color(hex: 0x7B42AD)
+    static let bg = Color(hex: 0xF7F3FB)
     static let white = Color.white
-    static let green = Color(hex: 0x00C48C)
-    static let grey1 = Color(hex: 0xE2E8F0)
-    static let linkPink = Color(hex: 0xFF5887)
-    static let orange = Color(hex: 0xFF8A71)
-    static let blue = Color(hex: 0x55ACEE)
-    static let yellow = Color(hex: 0xEECC55)
+    static let green = Color(hex: 0x108A43)
+    static let grey1 = Color(hex: 0xE6DCF0)
+    static let linkPink = Color(hex: 0x7A22D4)
+    static let orange = Color(hex: 0x7A22D4)
+    static let blue = Color(hex: 0x59158D)
+    static let yellow = Color(hex: 0xF59E0B)
 
-    static let darkBackground = Color(hex: 0x121438)
-    static let darkSurface = Color(hex: 0x1B1D4D)
-    static let darkSurfaceVariant = Color(hex: 0x262963)
+    static let darkBackground = Color(hex: 0x190A28)
+    static let darkSurface = Color(hex: 0x2A0E42)
+    static let darkSurfaceVariant = Color(hex: 0x59158D)
     static let darkTextSecondary = Color(hex: 0xA5A7C4)
 
-    static let success = Color(hex: 0x3EB290)
-    static let error = Color(hex: 0xFF4868)
+    static let success = Color(hex: 0x108A43)
+    static let error = Color(hex: 0xDC2626)
+
+    static let brandPurple = Color(hex: 0x7A22D4)
+    static let brandViolet = Color(hex: 0x8B3FE8)
+    static let brandIndigo = Color(hex: 0x5B5BE6)
+    static let brandSky = Color(hex: 0x4A8BF5)
+    static let brandMagenta = Color(hex: 0xB04ADF)
+    static let brandOrchid = Color(hex: 0x9B5CF0)
+    static let brandDeepViolet = Color(hex: 0x4A2A9E)
 }
 
 // Port de ui/theme/Type.kt (police Mulish)

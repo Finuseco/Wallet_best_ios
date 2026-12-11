@@ -6,7 +6,7 @@ struct DashboardView: View {
     var avatarURL: URL?
     var balance: String
     var accountNumber: String
-    var agentCommissions: String = "0.00 $ • 0 FC"
+    var agentCommissions: String = "—"
     var contacts: [RecentContact] = []
     var onTile: (ServiceTile) -> Void = { _ in }
 
@@ -164,7 +164,7 @@ private struct BalanceCard: View {
                     }
                 }
                 Spacer()
-                Text(hidden ? "•••••• FC" : balance).font(.mulish(26, .bold)).foregroundColor(.white)
+                Text(hidden ? "••••••" : balance).font(.mulish(26, .bold)).foregroundColor(.white)
                 Spacer()
                 HStack {
                     Text("N° de compte CP : \(accountNumber)").font(.mulish(11)).foregroundColor(.white.opacity(0.9))

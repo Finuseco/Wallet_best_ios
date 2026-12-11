@@ -44,3 +44,39 @@ jobs:
         with:
           name: WalletBestIOS-unsigned-ipa
           path: WalletBestIOS-unsigned.ipa
+
+  screenshots:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XC" ] && sudo xcode-select -s "$XC"
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build for simulator
+        run: |
+          xcodegen generate
+          xcodebuild -project CashPayAll.xcodeproj -scheme CashPayAll -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim \
+            CODE_SIGNING_ALLOWED=NO build > sim.log 2>&1 || { grep "error:" sim.log | sort -u | head -40; exit 1; }
+      - name: Take screenshots
+        run: |
+          set -x
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7]( Pro)? \(" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          APP=$(find build-sim/Build/Products -name 'CashPayAll.app' | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          BID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
+          mkdir -p shots
+          for S in login pin dashboard_client dashboard_agent; do
+            SIMCTL_CHILD_SCREENSHOT_SCREEN=$S xcrun simctl launch "$UDID" "$BID"
+            sleep 6
+            xcrun simctl io "$UDID" screenshot "shots/$S.png"
+            xcrun simctl terminate "$UDID" "$BID"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: shots

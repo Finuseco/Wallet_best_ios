@@ -14,8 +14,22 @@ struct CashPayAllApp: App {
 /// Aperçu : bascule entre mode Client et mode Agent.
 struct RootView: View {
     @State private var mode: DashboardMode = .client
+    @StateObject private var authVM = AuthViewModel()
 
     var body: some View {
+        // Mode captures d'écran (CI) : SCREENSHOT_SCREEN=login|dashboard_client|dashboard_agent
+        let shot = ProcessInfo.processInfo.environment["SCREENSHOT_SCREEN"] ?? ""
+        switch shot {
+        case "login": LoginScreen(viewModel: authVM)
+        case "pin": PinScreen(viewModel: authVM)
+        case "dashboard_agent": dashboard(.agent)
+        case "dashboard_client": dashboard(.client)
+        default: dashboard(mode)
+        }
+    }
+
+    @ViewBuilder
+    private func dashboard(_ mode: DashboardMode) -> some View {
         DashboardView(
             mode: mode,
             firstName: mode == .agent ? "Christenvie" : "Patrick",
@@ -28,6 +42,6 @@ struct RootView: View {
                 .init(id: "3", name: "PAULIN LUMBALA", photoURL: nil, ringColor: Toofan.blue)
             ]
         )
-        .onTapGesture(count: 3) { mode = (mode == .client) ? .agent : .client } // aperçu uniquement
+        .onTapGesture(count: 3) { self.mode = (self.mode == .client) ? .agent : .client } // aperçu uniquement
     }
 }
