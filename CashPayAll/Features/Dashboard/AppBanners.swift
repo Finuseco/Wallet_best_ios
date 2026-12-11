@@ -1,4 +1,5 @@
 import SwiftUI
+import AVKit
 
 /// Bannière publiée depuis l'application Admin (route /api/v1/banners, identique à Android).
 struct AppBanner: Identifiable, Decodable, Equatable {
@@ -6,7 +7,9 @@ struct AppBanner: Identifiable, Decodable, Equatable {
     let placement: String
     let title: String?
     let message: String?
+    let mediaType: String?
     let imageUrl: String?
+    let videoUrl: String?
     let linkUrl: String?
     let versionName: String?
     let versionCode: Int?
@@ -16,7 +19,7 @@ struct AppBanner: Identifiable, Decodable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case id, placement, title, message, dismissible
-        case imageUrl = "image_url", linkUrl = "link_url", versionName = "version_name"
+        case mediaType = "media_type", videoUrl = "video_url", imageUrl = "image_url", linkUrl = "link_url", versionName = "version_name"
         case versionCode = "version_code", forceUpdate = "force_update", repeatHours = "repeat_hours"
     }
 }
@@ -26,14 +29,51 @@ final class BannerStore: ObservableObject {
     @Published var banners: [AppBanner] = []
     private let defaults = UserDefaults.standard
 
+    private static var popupHandled = false   // une seule fois par ouverture de l'application (à la connexion)
+    private static let ttl: TimeInterval = 600
+
+    /// Cache disque (10 min) + ETag : un seul appel réseau partagé, rien si les données sont fraîches.
     func load() async {
         let code = Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0
-        guard let url = URL(string: "https://app.cashpay-all.com/api/v1/banners?platform=ios&version_code=\(code)") else { return }
         struct Resp: Decodable { let banners: [AppBanner] }
+        let now = Date().timeIntervalSince1970
+        let cached = defaults.data(forKey: "banner.cache.body")
+        func decode(_ d: Data?) -> [AppBanner]? { d.flatMap { try? JSONDecoder().decode(Resp.self, from: $0).banners } }
+        if let c = decode(cached), now - defaults.double(forKey: "banner.cache.at") < Self.ttl,
+           defaults.integer(forKey: "banner.cache.vc") == code { banners = c; pickPopup(); return }
+        guard let url = URL(string: "https://app.cashpay-all.com/api/v1/banners?platform=ios&version_code=\(code)") else { return }
+        var req = URLRequest(url: url, timeoutInterval: 6)
+        if cached != nil, let tag = defaults.string(forKey: "banner.cache.etag") { req.setValue(tag, forHTTPHeaderField: "If-None-Match") }
         do {
-            let (data, _) = try await URLSession.shared.data(from: url)
-            banners = try JSONDecoder().decode(Resp.self, from: data).banners
-        } catch { banners = [] }
+            let (data, resp) = try await URLSession.shared.data(for: req)
+            let http = resp as? HTTPURLResponse
+            if http?.statusCode == 304, let c = decode(cached) { banners = c; defaults.set(now, forKey: "banner.cache.at") }
+            else if http?.statusCode == 200, let list = decode(data) {
+                banners = list
+                defaults.set(data, forKey: "banner.cache.body"); defaults.set(now, forKey: "banner.cache.at")
+                defaults.set(code, forKey: "banner.cache.vc")
+                defaults.set(http?.value(forHTTPHeaderField: "ETag"), forKey: "banner.cache.etag")
+            } else { banners = decode(cached) ?? [] }
+        } catch { banners = decode(cached) ?? [] }
+        pickPopup()
+    }
+
+    @Published var popup: AppBanner?
+    private func pickPopup() {
+        guard !Self.popupHandled, !banners.isEmpty else { return }
+        Self.popupHandled = true
+        let now = Date().timeIntervalSince1970
+        let candidate = banners.filter { $0.placement == "popup" }.first { b in
+            let last = defaults.double(forKey: "banner.popup.\(b.id)")
+            guard last > 0 else { return true }
+            let hours = Double(b.repeatHours ?? 24)
+            return hours > 0 && now - last >= hours * 3600
+        }
+        if let c = candidate {
+            // Marqué dès l'affichage : fermer l'app avec le pop-up ouvert ne le fait pas revenir à chaque session.
+            defaults.set(now, forKey: "banner.popup.\(c.id)")
+            popup = c
+        }
     }
 
     var update: AppBanner? {
@@ -43,19 +83,7 @@ final class BannerStore: ObservableObject {
     }
     var agentBelow: AppBanner? { banners.first { $0.placement == "agent_below" } }
 
-    /// Premier pop-up jamais vu, ou dont l'intervalle de réaffichage est écoulé.
-    var popup: AppBanner? {
-        banners.filter { $0.placement == "popup" }.first { b in
-            let last = defaults.double(forKey: "banner.popup.\(b.id)")
-            guard last > 0 else { return true }
-            let hours = Double(b.repeatHours ?? 24)
-            return hours > 0 && Date().timeIntervalSince1970 - last >= hours * 3600
-        }
-    }
-    func markPopupSeen(_ b: AppBanner) {
-        defaults.set(Date().timeIntervalSince1970, forKey: "banner.popup.\(b.id)")
-        objectWillChange.send()
-    }
+    func markPopupSeen(_ b: AppBanner) { popup = nil }
     func skipUpdate(_ b: AppBanner) {
         defaults.set(b.versionCode ?? 0, forKey: "banner.upd_skip")
         objectWillChange.send()
@@ -68,6 +96,49 @@ final class BannerStore: ObservableObject {
             r.setValue("application/json", forHTTPHeaderField: "Content-Type")
             r.httpBody = "{\"id\":\(b.id)}".data(using: .utf8)
             URLSession.shared.dataTask(with: r).resume()
+        }
+    }
+}
+
+/// Photo ou vidéo : la vidéo démarre seule, en boucle et sans son.
+struct LoopingVideo: UIViewRepresentable {
+    let url: URL
+    func makeUIView(context: Context) -> PlayerUIView { PlayerUIView(url: url) }
+    func updateUIView(_ uiView: PlayerUIView, context: Context) {}
+    static func dismantleUIView(_ uiView: PlayerUIView, coordinator: ()) { uiView.stop() }
+
+    final class PlayerUIView: UIView {
+        private let player: AVQueuePlayer
+        private let looper: AVPlayerLooper
+        override static var layerClass: AnyClass { AVPlayerLayer.self }
+        init(url: URL) {
+            let item = AVPlayerItem(url: url)
+            player = AVQueuePlayer()
+            looper = AVPlayerLooper(player: player, templateItem: item)
+            super.init(frame: .zero)
+            player.isMuted = true
+            let layer = self.layer as! AVPlayerLayer
+            layer.player = player; layer.videoGravity = .resizeAspectFill
+            player.play()
+        }
+        required init?(coder: NSCoder) { fatalError() }
+        func stop() { player.pause(); looper.disableLooping() }
+    }
+}
+
+struct BannerMediaView: View {
+    let banner: AppBanner
+    var fill: Bool
+    var body: some View {
+        if banner.mediaType == "video", let u = URL(string: banner.videoUrl ?? "") {
+            LoopingVideo(url: u)
+        } else {
+            AsyncImage(url: URL(string: banner.imageUrl ?? "")) { phase in
+                switch phase {
+                case .success(let img): if fill { img.resizable().scaledToFill() } else { img.resizable().scaledToFit() }
+                default: Color.gray.opacity(0.12)
+                }
+            }
         }
     }
 }
@@ -102,10 +173,11 @@ struct ImageBannerView: View {
     let banner: AppBanner
     let store: BannerStore
     var body: some View {
-        AsyncImage(url: URL(string: banner.imageUrl ?? "")) { phase in
-            switch phase {
-            case .success(let img): img.resizable().scaledToFit()
-            default: Color.clear.frame(height: 0)
+        Group {
+            if banner.mediaType == "video" {
+                BannerMediaView(banner: banner, fill: true).aspectRatio(2, contentMode: .fit)
+            } else {
+                BannerMediaView(banner: banner, fill: false)
             }
         }
         .frame(maxWidth: .infinity)
@@ -124,12 +196,7 @@ struct PopupBannerOverlay: View {
             Color.black.opacity(0.55).ignoresSafeArea()
                 .onTapGesture { if banner.dismissible != false { store.markPopupSeen(banner) } }
             VStack(spacing: 0) {
-                AsyncImage(url: URL(string: banner.imageUrl ?? "")) { phase in
-                    switch phase {
-                    case .success(let img): img.resizable().scaledToFill()
-                    default: Rectangle().fill(Color.gray.opacity(0.15))
-                    }
-                }
+                BannerMediaView(banner: banner, fill: true)
                 .aspectRatio(1, contentMode: .fit).clipped()
                 .onTapGesture { store.open(banner); store.markPopupSeen(banner) }
                 if (banner.title ?? "") != "" || (banner.message ?? "") != "" {
