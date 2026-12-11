@@ -12,6 +12,7 @@ struct DashboardView: View {
 
     @State private var balanceHidden = false
     @State private var tab = 0
+    @StateObject private var banners = BannerStore()
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -30,10 +31,16 @@ struct DashboardView: View {
                     }
                     PageDots(count: 4, selected: 0).padding(.top, 10)
 
+                    if let u = banners.update {
+                        UpdateBannerView(banner: u, store: banners).padding(.horizontal, 20).padding(.top, 12)
+                    }
+
                     if mode == .agent {
                         AgentBanner(commissions: agentCommissions).padding(.horizontal, 20).padding(.top, 16)
+                        if let b = banners.agentBelow { ImageBannerView(banner: b, store: banners).padding(.horizontal, 20).padding(.top, 12) }
                         agentTiles.padding(.top, 16)
                     } else {
+                        if let b = banners.agentBelow { ImageBannerView(banner: b, store: banners).padding(.horizontal, 20).padding(.top, 16) }
                         clientGrid.padding(.horizontal, 20).padding(.top, 16)
                     }
 
@@ -47,7 +54,10 @@ struct DashboardView: View {
             .ignoresSafeArea(edges: .top)
 
             FloatingCapsuleBottomBar(selected: $tab)
+
+            if let p = banners.popup { PopupBannerOverlay(banner: p, store: banners).transition(.opacity) }
         }
+        .task { await banners.load() }
     }
 
     private var clientGrid: some View {
