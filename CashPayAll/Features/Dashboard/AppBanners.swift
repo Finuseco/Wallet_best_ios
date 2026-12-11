@@ -59,20 +59,29 @@ final class BannerStore: ObservableObject {
     }
 
     @Published var popup: AppBanner?
+    private var popupQueue: [AppBanner] = []
     private func pickPopup() {
         guard !Self.popupHandled, !banners.isEmpty else { return }
         Self.popupHandled = true
         let now = Date().timeIntervalSince1970
-        let candidate = banners.filter { $0.placement == "popup" }.first { b in
+        popupQueue = banners.filter { $0.placement == "popup" }.filter { b in
             let last = defaults.double(forKey: "banner.popup.\(b.id)")
             guard last > 0 else { return true }
             let hours = Double(b.repeatHours ?? 24)
             return hours > 0 && now - last >= hours * 3600
         }
-        if let c = candidate {
+        showNextPopup(after: 0)
+    }
+    /// Les pop-up défilent l'un après l'autre : le suivant apparaît 1,5 s après la fermeture du précédent.
+    private func showNextPopup(after delay: Double) {
+        guard !popupQueue.isEmpty else { return }
+        Task { @MainActor in
+            if delay > 0 { try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000)) }
+            guard self.popup == nil, !self.popupQueue.isEmpty else { return }
+            let next = self.popupQueue.removeFirst()
             // Marqué dès l'affichage : fermer l'app avec le pop-up ouvert ne le fait pas revenir à chaque session.
-            defaults.set(now, forKey: "banner.popup.\(c.id)")
-            popup = c
+            self.defaults.set(Date().timeIntervalSince1970, forKey: "banner.popup.\(next.id)")
+            self.popup = next
         }
     }
 
@@ -81,9 +90,9 @@ final class BannerStore: ObservableObject {
         if b.forceUpdate != true, defaults.integer(forKey: "banner.upd_skip") == (b.versionCode ?? -1) { return nil }
         return b
     }
-    var agentBelow: AppBanner? { banners.first { $0.placement == "agent_below" } }
+    var agentBelowList: [AppBanner] { banners.filter { $0.placement == "agent_below" } }
 
-    func markPopupSeen(_ b: AppBanner) { popup = nil }
+    func markPopupSeen(_ b: AppBanner) { popup = nil; showNextPopup(after: 1.5) }
     func skipUpdate(_ b: AppBanner) {
         defaults.set(b.versionCode ?? 0, forKey: "banner.upd_skip")
         objectWillChange.send()
@@ -166,6 +175,33 @@ struct UpdateBannerView: View {
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 22).fill(Color(red: 0.09, green: 0.64, blue: 0.29)))
         .onTapGesture { store.open(banner) }
+    }
+}
+
+/// Bande défilante : 1 bannière fixe, 2 ou plus défilent seules toutes les 5 secondes.
+struct BannerCarousel: View {
+    let list: [AppBanner]
+    let store: BannerStore
+    @State private var index = 0
+    private let timer = Timer.publish(every: 5, on: .main, in: .common).autoconnect()
+    var body: some View {
+        if list.count == 1 {
+            ImageBannerView(banner: list[0], store: store)
+        } else if list.count > 1 {
+            Color.clear.aspectRatio(2, contentMode: .fit)
+                .overlay(
+                    TabView(selection: $index) {
+                        ForEach(Array(list.enumerated()), id: \.element.id) { i, b in
+                            BannerMediaView(banner: b, fill: true).clipped().contentShape(Rectangle())
+                                .onTapGesture { store.open(b) }.tag(i)
+                        }
+                    }
+                    .tabViewStyle(.page(indexDisplayMode: .always))
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 22))
+                .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
+                .onReceive(timer) { _ in withAnimation { index = (index + 1) % list.count } }
+        }
     }
 }
 

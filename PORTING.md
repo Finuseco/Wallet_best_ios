@@ -27,3 +27,6 @@ Légende : [x] fait (base héritée de Wallet_ios, à re-vérifier multi-devises
 - [ ] Scan/Paiement QR (PayScan, QrScanner, caméra), CPK reader, ScanPurchase
 - [ ] Profil / installation / guide
 - [ ] Widget notifications (WidgetKit), NFC/POS (limité sur iPhone)
+
+## Règle de rôle (Agent global)
+`role` == `agent` **ou** `globalagent` (insensible à la casse) ouvre l'espace agent (même fonctions que Android : dépôts, retraits, commissions). Un Agent global n'a aucun abonnement ni renouvellement. À appliquer dès que le tableau de bord iOS est branché sur le vrai profil.

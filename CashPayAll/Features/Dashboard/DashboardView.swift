@@ -37,10 +37,10 @@ struct DashboardView: View {
 
                     if mode == .agent {
                         AgentBanner(commissions: agentCommissions).padding(.horizontal, 20).padding(.top, 16)
-                        if let b = banners.agentBelow { ImageBannerView(banner: b, store: banners).padding(.horizontal, 20).padding(.top, 12) }
+                        BannerCarousel(list: banners.agentBelowList, store: banners).padding(.horizontal, 20).padding(.top, 12)
                         agentTiles.padding(.top, 16)
                     } else {
-                        if let b = banners.agentBelow { ImageBannerView(banner: b, store: banners).padding(.horizontal, 20).padding(.top, 16) }
+                        BannerCarousel(list: banners.agentBelowList, store: banners).padding(.horizontal, 20).padding(.top, 16)
                         clientGrid.padding(.horizontal, 20).padding(.top, 16)
                     }
 
