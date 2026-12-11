@@ -14,7 +14,7 @@ struct FloatingCapsuleBottomBar: View {
         ZStack(alignment: .top) {
             HStack {
                 ForEach(items.indices, id: \.self) { i in
-                    if i == 2 { Color.clear.frame(maxWidth: .infinity) }
+                    if i == 2 { Color.clear.frame(maxWidth: .infinity).frame(height: 1) }
                     else {
                         Button { selected = i } label: {
                             VStack(spacing: 4) {
@@ -28,6 +28,7 @@ struct FloatingCapsuleBottomBar: View {
                 }
             }
             .padding(.top, 22).padding(.bottom, 14)
+            .frame(maxWidth: .infinity)
             .background(UnevenRoundedRectangle(topLeadingRadius: 36, topTrailingRadius: 36).fill(.white)
                 .shadow(color: .black.opacity(0.1), radius: 10, y: -2))
 
@@ -38,6 +39,8 @@ struct FloatingCapsuleBottomBar: View {
             }
             .offset(y: -28)
         }
+        .frame(height: 86, alignment: .top)
+        .frame(maxWidth: .infinity)
         .ignoresSafeArea(edges: .bottom)
     }
 }

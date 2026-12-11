@@ -23,7 +23,7 @@ struct CustomKeypad: View {
                 if let onBiometric {
                     KeypadKey(background: Color(hex: 0xE8F7F0),
                               border: Toofan.green.opacity(0.6), action: onBiometric) {
-                        Image("toofan_fingerprint")
+                        Image(bundle: "toofan_fingerprint")
                             .resizable()
                             .scaledToFit()
                             .frame(width: 38, height: 38)
@@ -36,7 +36,7 @@ struct CustomKeypad: View {
                     Text("0").font(.system(size: 26, weight: .bold)).foregroundColor(Toofan.mainDark)
                 }
                 KeypadKey(background: Toofan.white, border: nil, action: onBackspace) {
-                    Image("toofan_backspace")
+                    Image(bundle: "toofan_backspace")
                         .resizable()
                         .scaledToFit()
                         .frame(width: 30, height: 30)

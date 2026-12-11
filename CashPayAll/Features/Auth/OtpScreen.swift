@@ -11,7 +11,7 @@ struct OtpScreen: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
                     Spacer().frame(height: 28)
-                    Image("cashpay_logo_white").resizable().scaledToFit().frame(height: 50)
+                    Image(bundle: "cashpay_logo_white").resizable().scaledToFit().frame(height: 50)
                     Spacer().frame(height: 20)
 
                     VStack(spacing: 0) {

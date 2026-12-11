@@ -22,7 +22,7 @@ struct PinScreen: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
                     Spacer().frame(height: 24)
-                    Image("cashpay_logo_white").resizable().scaledToFit().frame(height: 50)
+                    Image(bundle: "cashpay_logo_white").resizable().scaledToFit().frame(height: 50)
                     Spacer().frame(height: 20)
 
                     VStack(spacing: 0) {
@@ -30,7 +30,7 @@ struct PinScreen: View {
                         Spacer().frame(height: 10)
                         HStack(spacing: 6) {
                             Text(displayName).font(.mulish(20, .bold)).foregroundColor(Toofan.mainDark)
-                            Image("badge_verified").resizable().scaledToFit().frame(width: 18, height: 18)
+                            Image(bundle: "badge_verified").resizable().scaledToFit().frame(width: 18, height: 18)
                         }
                         Text("Entrez votre code PIN CashPay").font(.mulish(14)).foregroundColor(Toofan.bodyText)
                             .padding(.top, 2).padding(.bottom, 18)

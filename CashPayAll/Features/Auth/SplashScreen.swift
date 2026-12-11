@@ -64,7 +64,7 @@ struct SplashScreen: View {
 
             // Central content
             VStack(spacing: 0) {
-                Image("cashpay_logo_white")
+                Image(bundle: "cashpay_logo_white")
                     .resizable().scaledToFit()
                     .frame(height: 64)
                     .padding(.bottom, 12)

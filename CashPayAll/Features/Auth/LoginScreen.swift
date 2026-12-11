@@ -11,7 +11,7 @@ struct LoginScreen: View {
     var body: some View {
         ZStack {
             Toofan.bg.ignoresSafeArea()
-            Image("fintech_bg_person_1790609860029").resizable().scaledToFill().ignoresSafeArea()
+            Color.clear.overlay(Image(bundle: "fintech_bg_person_1790609860029").resizable().scaledToFill()).clipped().ignoresSafeArea()
             LinearGradient(colors: [Color(hex: 0x070F22, alpha: 0.13), Color(hex: 0x0F1E3D, alpha: 0.2),
                                     Color(hex: 0x050B17, alpha: 0.33)], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
@@ -19,7 +19,7 @@ struct LoginScreen: View {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 0) {
                     Spacer().frame(height: 12)
-                    Image("cashpay_logo_white").resizable().scaledToFit().frame(height: 52)
+                    Image(bundle: "cashpay_logo_white").resizable().scaledToFit().frame(height: 52)
                     Spacer().frame(height: 20)
 
                     authMethodTabs
