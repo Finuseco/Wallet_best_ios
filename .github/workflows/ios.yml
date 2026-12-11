@@ -1,5 +1,10 @@
 name: iOS build (IPA)
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-15
@@ -80,3 +85,12 @@ jobs:
         with:
           name: ios-screenshots
           path: shots
+      - name: Publish screenshots to ci-screenshots branch
+        run: |
+          cp -r shots /tmp/shots
+          git config user.name "ci-bot"; git config user.email "ci-bot@users.noreply.github.com"
+          git fetch origin ci-screenshots || true
+          if git rev-parse --verify origin/ci-screenshots >/dev/null 2>&1; then git checkout -B ci-screenshots origin/ci-screenshots; else git checkout --orphan ci-screenshots; git rm -rf . >/dev/null 2>&1 || true; fi
+          mkdir -p latest && cp /tmp/shots/*.png latest/
+          git add latest && git commit -m "screenshots for ${GITHUB_SHA}" || echo nochange
+          git push origin ci-screenshots
